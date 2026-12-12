@@ -11,10 +11,12 @@ export function listTasks({ status, course, page = 1, limit = 10 } = {}, signal)
 
 export function createTask(body) {
   return request('/api/tasks', { method: 'POST', body })
-}export function updateTaskStatus(id, status) {
+}
+
+export function updateTask(id, body) {
   return request(`/api/tasks/${encodeURIComponent(id)}`, {
     method: 'PATCH',
-    body: { status },
+    body,
   })
 }
 

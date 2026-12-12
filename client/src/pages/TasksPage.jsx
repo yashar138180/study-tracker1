@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listCourses } from '../api/courses.js'
-import { deleteTask, listTasks, updateTaskStatus } from '../api/tasks.js'
+import { deleteTask, listTasks, updateTask } from '../api/tasks.js'
 import TaskForm from '../components/TaskForm.jsx'
 import CourseManager from '../components/CourseManager.jsx'
 
@@ -15,6 +15,7 @@ export default function TasksPage() {
   const [taskError, setTaskError] = useState('')
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState('')
+  const [editingTask, setEditingTask] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -60,6 +61,19 @@ export default function TasksPage() {
     }
   }
 
+  function handleTaskEdit(event) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+
+    runTaskAction(async () => {
+      await updateTask(editingTask.id, {
+        title: data.get('title'),
+        dueDate: data.get('dueDate') || null,
+      })
+      setEditingTask(null)
+    })
+  }
+
   const lastPage = Math.max(1, Math.ceil((result?.total ?? 0) / limit))
 
   return (
@@ -84,6 +98,23 @@ export default function TasksPage() {
         courses={courses}
         onCreated={() => changeQuery({ status: '', course: '', page: 1 })}
       />
+
+      {editingTask && (
+        <form key={editingTask.id} onSubmit={handleTaskEdit}>
+          <h3>Edit task</h3>
+          <label>
+            Task title <input name="title" defaultValue={editingTask.title} required maxLength={120} />
+          </label>
+          {' '}
+          <label>
+            Due date <input name="dueDate" type="date" defaultValue={editingTask.dueDate?.slice(0, 10)} />
+          </label>
+          {' '}
+          <button disabled={saving}>Save task</button>
+          {' '}
+          <button type="button" disabled={saving} onClick={() => setEditingTask(null)}>Cancel</button>
+        </form>
+      )}
 
       <label>
         Status{' '}
@@ -125,6 +156,7 @@ export default function TasksPage() {
           {result.items.map((task) => (
             <li key={task.id}>
               {task.title}
+              {task.dueDate && <time dateTime={task.dueDate.slice(0, 10)}>{' · Due '}{task.dueDate.slice(0, 10)}</time>}
               {task.course && (
                 <>
                   {' · '}
@@ -138,7 +170,7 @@ export default function TasksPage() {
                 disabled={saving}
                 onChange={(event) => {
                   const status = event.target.value
-                  runTaskAction(() => updateTaskStatus(task.id, status))
+                  runTaskAction(() => updateTask(task.id, { status }))
                 }}
               >
                 <option value="todo">Todo</option>
@@ -146,10 +178,15 @@ export default function TasksPage() {
                 <option value="done">Done</option>
               </select>
               {' '}
+              <button type="button" disabled={saving} onClick={() => setEditingTask(task)}>Edit task</button>
+              {' '}
               <button
                 type="button"
                 disabled={saving}
-                onClick={() => runTaskAction(() => deleteTask(task.id))}
+                onClick={() => runTaskAction(async () => {
+                  await deleteTask(task.id)
+                  if (editingTask?.id === task.id) setEditingTask(null)
+                })}
               >
                 Delete
               </button>
