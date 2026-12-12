@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { listCourses } from '../api/courses.js'
 import { deleteTask, listTasks, updateTaskStatus } from '../api/tasks.js'
 import TaskForm from '../components/TaskForm.jsx'
+import CourseManager from '../components/CourseManager.jsx'
 
 const limit = 2
 
@@ -64,6 +65,19 @@ export default function TasksPage() {
   return (
     <main>
       <h1>Study Tracker</h1>
+      <CourseManager
+        courses={courses}
+        onSaved={(course) => {
+          setCourses((current) => current.some(({ id }) => id === course.id)
+            ? current.map((item) => item.id === course.id ? course : item)
+            : [...current, course])
+          changeQuery({})
+        }}
+        onDeleted={(id) => {
+          setCourses((current) => current.filter((course) => course.id !== id))
+          if (query.course === id) changeQuery({ course: '', page: 1 })
+        }}
+      />
       <h2>Tasks</h2>
 
       <TaskForm
