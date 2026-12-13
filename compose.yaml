@@ -32,8 +32,8 @@ services:
       test:
         - CMD-SHELL
         - >-
-          mongosh --quiet --host mongo -u "$$${MONGO_INITDB_ROOT_USERNAME}"
-          -p "$$${MONGO_INITDB_ROOT_PASSWORD}" --authenticationDatabase admin
+          mongosh --quiet --host mongo -u "$${MONGO_INITDB_ROOT_USERNAME}"
+          -p "$${MONGO_INITDB_ROOT_PASSWORD}" --authenticationDatabase admin
           --eval 'quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)'
       interval: 5s
       timeout: 4s
