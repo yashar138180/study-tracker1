@@ -19,6 +19,7 @@ const taskSchema = new mongoose.Schema(
     },
     status: {
       type: String,
+      required: true,
       enum: taskStatuses,
       default: 'todo',
     },
