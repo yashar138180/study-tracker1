@@ -51,7 +51,111 @@ Open the URL printed by Vite, usually [localhost:5173](http://localhost:5173/). 
 
 ## Testing evidence
 
-<!-- Add the actual Compose transcript and the course-page browser refresh here before final submission. -->
+The excerpts below capture the commands, status lines, and response bodies from the Compose run on December 13, 2026.
+
+```text
+> docker compose ps
+NAME                    IMAGE                                                                     COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+study-tracker-api-1     sha256:52689b92580dd60e5662534ca6fa627eb6dab0f556e0a0527680ae5fe4306e64   "docker-entrypoint.s…"   api       3 minutes ago    Up 8 seconds (healthy)
+study-tracker-mongo-1   mongo:8                                                                   "docker-entrypoint.s…"   mongo     15 seconds ago   Up 14 seconds (healthy)   27017/tcp
+study-tracker-nginx-1   sha256:34d496389157cb3ab10a0bc2228c401cb2d467d564903daf3013e40ab8c895b1   "/docker-entrypoint.…"   nginx     3 minutes ago    Up 2 seconds              0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+> docker compose exec -T api node seed.js
+Seed complete. Tasks added: 4
+> docker compose exec -T api node seed.js
+Seed complete. Tasks added: 0
+> Send JSON body via stdin: {
+> curl.exe --silent --show-error --max-time 50 -i -X POST http://localhost:8080/api/tasks -H Content-Type: application/json --data-binary @-
+HTTP/1.1 400 Bad Request
+{"error":{"status":400,"message":"Invalid JSON","details":[]}}
+> curl.exe --silent --show-error --max-time 50 -i -X GET http://localhost:8080/api/tasks/bad-id
+HTTP/1.1 400 Bad Request
+{"error":{"status":400,"message":"Invalid id","details":[]}}
+> curl.exe --silent --show-error --max-time 50 -i -X GET http://localhost:8080/api/tasks/000000000000000000000000
+HTTP/1.1 404 Not Found
+{"error":{"status":404,"message":"Task not found","details":[]}}
+> Send JSON body via stdin: {}
+> curl.exe --silent --show-error --max-time 50 -i -X POST http://localhost:8080/api/tasks -H Content-Type: application/json --data-binary @-
+HTTP/1.1 400 Bad Request
+{"error":{"status":400,"message":"Validation failed","details":[{"field":"title","message":"Path `title` is required."},{"field":"course","message":"Path `course` is required."}]}}
+> Send JSON body via stdin: {"name":"Duplicate course","code":"web101"}
+> curl.exe --silent --show-error --max-time 50 -i -X POST http://localhost:8080/api/courses -H Content-Type: application/json --data-binary @-
+HTTP/1.1 409 Conflict
+{"error":{"status":409,"message":"Duplicate value","details":[]}}
+> curl.exe --silent --show-error --max-time 50 -i -X DELETE http://localhost:8080/api/courses/6b1e75f573d7295c162e57fa
+HTTP/1.1 409 Conflict
+{"error":{"status":409,"message":"Cannot delete a course that still has tasks","details":[]}}
+> curl.exe --silent --show-error --max-time 50 -i -X GET http://localhost:8080/api/unknown
+HTTP/1.1 404 Not Found
+{"error":{"status":404,"message":"Cannot GET /api/unknown","details":[]}}
+> curl.exe --silent --show-error --max-time 50 -i -X GET http://localhost:8080/api/tasks?status=doing
+HTTP/1.1 200 OK
+{"items":[{"title":"Practice pagination","course":{"name":"Web Programming","code":"WEB101","id":"6b1e75f573d7295c162e57fa"},"status":"doing","createdAt":"2026-12-13T10:39:49.817Z","updatedAt":"2026-12-13T10:39:49.817Z","id":"6b1e75f573d7295c162e57fc"}],"page":1,"limit":10,"total":1}
+> curl.exe --silent --show-error --max-time 50 -i -X GET http://localhost:8080/api/tasks?course=6b1e75f573d7295c162e57fa
+HTTP/1.1 200 OK
+{"items":[{"title":"Review Express middleware","course":{"name":"Web Programming","code":"WEB101","id":"6b1e75f573d7295c162e57fa"},"status":"done","createdAt":"2026-12-13T10:39:49.828Z","updatedAt":"2026-12-13T10:39:49.828Z","id":"6b1e75f573d7295c162e57fd"},{"title":"Practice pagination","course":{"name":"Web Programming","code":"WEB101","id":"6b1e75f573d7295c162e57fa"},"status":"doing","createdAt":"2026-12-13T10:39:49.817Z","updatedAt":"2026-12-13T10:39:49.817Z","id":"6b1e75f573d7295c162e57fc"},{"title":"Review routers","course":{"name":"Web Programming","code":"WEB101","id":"6b1e75f573d7295c162e57fa"},"status":"todo","createdAt":"2026-12-13T10:39:49.802Z","updatedAt":"2026-12-13T10:39:49.802Z","id":"6b1e75f573d7295c162e57fb"}],"page":1,"limit":10,"total":3}
+> curl.exe --silent --show-error --max-time 50 -i -X GET http://localhost:8080/api/tasks?page=2&limit=2
+HTTP/1.1 200 OK
+{"items":[{"title":"Practice pagination","course":{"name":"Web Programming","code":"WEB101","id":"6b1e75f573d7295c162e57fa"},"status":"doing","createdAt":"2026-12-13T10:39:49.817Z","updatedAt":"2026-12-13T10:39:49.817Z","id":"6b1e75f573d7295c162e57fc"},{"title":"Review routers","course":{"name":"Web Programming","code":"WEB101","id":"6b1e75f573d7295c162e57fa"},"status":"todo","createdAt":"2026-12-13T10:39:49.802Z","updatedAt":"2026-12-13T10:39:49.802Z","id":"6b1e75f573d7295c162e57fb"}],"page":2,"limit":2,"total":4}
+> Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/tasks' -ContentType 'application/json' -Body '{"course":"6b1e75f573d7295c162e57fa","title":"Persistence evidence 20261213-103951"}'
+{"title":"Persistence evidence 20261213-103951","course":{"name":"Web Programming","code":"WEB101","id":"6b1e75f573d7295c162e57fa"},"status":"todo","createdAt":"2026-12-13T10:39:51.690Z","updatedAt":"2026-12-13T10:39:51.690Z","id":"6b1e75f773d7295c162e5802"}
+> docker compose down
+[+] down 4/4
+ ✔ Container study-tracker-nginx-1 Removed                                                                          0.3s
+ ✔ Container study-tracker-api-1   Removed                                                                          3.2s
+ ✔ Container study-tracker-mongo-1 Removed                                                                          0.2s
+ ✔ Network study-tracker_default   Removed                                                                          0.2s
+> docker compose up -d --wait
+[+]  4/4/4
+ ✔ Network study-tracker_default   Created                                                                          0.0s
+ ✔ Container study-tracker-mongo-1 Healthy                                                                         12.3s
+ ✔ Container study-tracker-api-1   Healthy                                                                         12.2s
+ ✔ Container study-tracker-nginx-1 Healthy                                                                         12.2s
+> curl.exe --silent --show-error --max-time 50 -i -X GET http://localhost:8080/api/tasks/6b1e75f773d7295c162e5802
+HTTP/1.1 200 OK
+{"title":"Persistence evidence 20261213-103951","course":{"name":"Web Programming","code":"WEB101","id":"6b1e75f573d7295c162e57fa"},"status":"todo","createdAt":"2026-12-13T10:39:51.690Z","updatedAt":"2026-12-13T10:39:51.690Z","id":"6b1e75f773d7295c162e5802"}
+```
+
+Only nginx publishes a host port. The API and MongoDB ports shown by Docker are internal. Running `docker compose down -v` would also have removed the named volume and the persistence test task.
+
+In a browser, I opened `http://localhost:8080/courses/6b1e75f573d7295c162e57fa` and refreshed. The Web Programming page loaded again with the course code and all four tasks, including the persistence test task.
+
+### Outages and MongoDB authentication
+
+Stopping only the API left nginx running. nginx returned HTTP 502 because its upstream was unavailable. After restarting the API, stopping MongoDB separately produced a generic HTTP 500 from Express. The stack recovered after MongoDB restarted.
+
+```text
+> docker compose stop api
+[+] stop 1/1
+ ✔ Container study-tracker-api-1 Stopped                                                                            3.2s
+> curl.exe --silent --show-error --max-time 50 -i -X GET http://localhost:8080/api/tasks
+HTTP/1.1 502 Bad Gateway
+{"error":{"status":502,"message":"API unavailable","details":[]}}
+> docker compose start api
+[+] start 2/2
+ ✔ Container study-tracker-mongo-1 Healthy                                                                          0.5s
+ ✔ Container study-tracker-api-1   Started                                                                          0.2s
+> docker compose exec -T mongo mongosh --quiet --eval 'const result = db.getSiblingDB('admin').runCommand({listCollections:1}); printjson(result); quit(result.ok === 1 ? 0 : 1)'
+MongoServerError: Command listCollections requires authentication
+> docker compose exec -T mongo mongosh --quiet --eval "const admin = db.getSiblingDB('admin'); admin.auth(process.env.MONGO_INITDB_ROOT_USERNAME, process.env.MONGO_INITDB_ROOT_PASSWORD); printjson(admin.getCollectionNames());"
+[
+  'system.version',
+  'system.users'
+]
+> docker compose stop mongo
+[+] stop 1/1
+ ✔ Container study-tracker-mongo-1 Stopped                                                                          0.2s
+> curl.exe --silent --show-error --max-time 50 -i -X GET http://localhost:8080/api/courses
+HTTP/1.1 500 Internal Server Error
+{"error":{"status":500,"message":"Internal server error","details":[]}}
+> docker compose start mongo
+[+] start 1/1
+ ✔ Container study-tracker-mongo-1 Started                                                                          0.1s
+> docker compose up -d --wait
+[+] up 3/3
+ ✔ Container study-tracker-nginx-1 Healthy                                                                          8.1s
+ ✔ Container study-tracker-api-1   Healthy                                                                          8.1s
+ ✔ Container study-tracker-mongo-1 Healthy                                                                          8.1s
+```
 
 ## Reasoning questions
 
