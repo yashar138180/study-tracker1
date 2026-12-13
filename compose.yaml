@@ -1,0 +1,45 @@
+services:
+  nginx:
+    build: ./client
+    ports:
+      - "${WEB_PORT:?Set WEB_PORT in .env}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build: ./server
+    environment:
+      MONGODB_URI: "mongodb://${MONGO_INITDB_ROOT_USERNAME:?Set the MongoDB username}:${MONGO_INITDB_ROOT_PASSWORD:?Set the MongoDB password}@mongo:27017/${MONGO_DATABASE:?Set MONGO_DATABASE}?authSource=admin"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/courses').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: "${MONGO_INITDB_ROOT_USERNAME:?Set the MongoDB username}"
+      MONGO_INITDB_ROOT_PASSWORD: "${MONGO_INITDB_ROOT_PASSWORD:?Set the MongoDB password}"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --host mongo -u "$$${MONGO_INITDB_ROOT_USERNAME}"
+          -p "$$${MONGO_INITDB_ROOT_PASSWORD}" --authenticationDatabase admin
+          --eval 'quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)'
+      interval: 5s
+      timeout: 4s
+      start_period: 15s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
